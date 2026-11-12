@@ -195,9 +195,11 @@ function useGravityLinks(containerRef, links, shouldStart, onImpact) {
 
 const QrCodePage = () => {
   useEffect(() => {
+    const prevTitle = document.title;
     document.title = "Campaign | Beat Gurus";
     document.body.style.backgroundColor = "#0B0B0B";
     return () => {
+      document.title = prevTitle || "Beat Gurus | The Rhythm of the Soul";
       document.body.style.backgroundColor = "var(--bg-sand)";
     };
   }, []);

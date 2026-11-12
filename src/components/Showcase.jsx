@@ -80,7 +80,15 @@ const Showcase = () => {
       {/* Main Carousel */}
       <div className="showcase-carousel">
         {/* Side preview cards */}
-        <div className="showcase-side-card showcase-side-left" onClick={() => { pause(); prev(); }} data-cursor-hover>
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={`Previous project: ${projects[getIndex(-1)].title}`}
+          className="showcase-side-card showcase-side-left"
+          onClick={() => { pause(); prev(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pause(); prev(); } }}
+          data-cursor-hover
+        >
           <img src={projects[getIndex(-1)].img} alt={projects[getIndex(-1)].title} />
           <div className="showcase-side-overlay" />
         </div>
@@ -138,7 +146,15 @@ const Showcase = () => {
         </div>
 
         {/* Right preview */}
-        <div className="showcase-side-card showcase-side-right" onClick={() => { pause(); next(); }} data-cursor-hover>
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={`Next project: ${projects[getIndex(1)].title}`}
+          className="showcase-side-card showcase-side-right"
+          onClick={() => { pause(); next(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pause(); next(); } }}
+          data-cursor-hover
+        >
           <img src={projects[getIndex(1)].img} alt={projects[getIndex(1)].title} />
           <div className="showcase-side-overlay" />
         </div>

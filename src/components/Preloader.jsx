@@ -57,7 +57,7 @@ const Preloader = ({ onComplete }) => {
             aria-hidden="true"
             loading="eager"
             decoding="async"
-            fetchPriority="high"
+            fetchpriority="high"
           />
           <motion.div
             className="preloader-invert-overlay"

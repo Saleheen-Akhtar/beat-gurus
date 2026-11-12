@@ -1,5 +1,6 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
+import { getTestimonials } from "../sanity/api";
 
 const testimonials = [
   {
@@ -49,10 +50,6 @@ const testimonials = [
   },
 ];
 
-const firstColumn = testimonials.slice(0, 3);
-const secondColumn = testimonials.slice(3, 6);
-const thirdColumn = testimonials.slice(6, 9);
-
 const TestimonialsColumn = ({ testimonials: columnTestimonials, className, duration = 10, direction = "up" }) => {
   const shouldReduceMotion = useReducedMotion();
 
@@ -75,7 +72,7 @@ const TestimonialsColumn = ({ testimonials: columnTestimonials, className, durat
         {loopedContent.map(({ text, name, role }, i) => (
           <div
             aria-hidden={!shouldReduceMotion && i >= columnTestimonials.length ? "true" : "false"}
-            className="p-10 rounded-3xl border shadow-lg bg-[var(--text-dark)] max-w-xs w-full"
+            className="p-6 sm:p-8 md:p-10 rounded-3xl border shadow-lg bg-[var(--text-dark)] max-w-xs w-full"
             style={{
               borderColor: 'rgba(212, 167, 44, 0.2)',
               boxShadow: "0 10px 30px -10px rgba(212, 167, 44, 0.1)",
@@ -112,8 +109,27 @@ const TestimonialsColumn = ({ testimonials: columnTestimonials, className, durat
 };
 
 const Testimonials = () => {
+  const [data, setData] = useState(testimonials);
   const sectionRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    let isMounted = true;
+    getTestimonials(testimonials).then((res) => {
+      if (isMounted && Array.isArray(res) && res.length > 0) {
+        setData(res);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const colSize = Math.max(1, Math.ceil(data.length / 3));
+  const firstColumn = data.slice(0, colSize);
+  const secondColumn = data.slice(colSize, colSize * 2);
+  const thirdColumn = data.slice(colSize * 2);
+
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],

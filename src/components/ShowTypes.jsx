@@ -1,7 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 import { FaArrowRight } from 'react-icons/fa';
-import { showTypes } from '../data/showData';
+import { showTypes as staticShows } from '../data/showData';
+import { getShows } from '../sanity/api';
 
 const ShowRow = ({ show, index, navigate }) => {
   const ref = useRef(null);
@@ -13,9 +14,7 @@ const ShowRow = ({ show, index, navigate }) => {
 
   const isLeft = show.align === 'left';
 
-  const yImg = useTransform(scrollYProgress, [0, 1], shouldReduceMotion ? ['0%', '0%'] : ['-15%', '15%']);
-  const xContainer = useTransform(scrollYProgress, [0, 0.5, 1], shouldReduceMotion ? ['0vw', '0vw', '0vw'] : (isLeft ? ['-20vw', '0vw', '10vw'] : ['20vw', '0vw', '-10vw']));
-  const opacityContainer = useTransform(scrollYProgress, [0.1, 0.4, 0.6, 0.9], [0, 1, 1, 0]);
+  const yImg = useTransform(scrollYProgress, [0, 1], shouldReduceMotion ? ['0%', '0%'] : ['-10%', '10%']);
 
   const toShowPage = (event) => {
     event.preventDefault();
@@ -26,7 +25,10 @@ const ShowRow = ({ show, index, navigate }) => {
     <motion.div
       ref={ref}
       className={`showtype-row ${isLeft ? 'align-left' : 'align-right'}`}
-      style={{ x: xContainer, opacity: opacityContainer }}
+      initial={{ opacity: 0, y: 50 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-80px' }}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
     >
       <a href={`/shows/${show.slug}`} onClick={toShowPage} className="showtype-img-wrapper" aria-label={`Open ${show.title} details`}>
         <motion.img
@@ -59,6 +61,18 @@ const ShowRow = ({ show, index, navigate }) => {
 };
 
 const ShowTypes = ({ navigate }) => {
+  const [shows, setShows] = useState(staticShows);
+
+  useEffect(() => {
+    let isMounted = true;
+    getShows().then((data) => {
+      if (isMounted && Array.isArray(data) && data.length > 0) {
+        setShows(data);
+      }
+    });
+    return () => { isMounted = false; };
+  }, []);
+
   return (
     <section id="showtypes" className="showtypes-section">
       <div className="container" style={{ overflowX: 'hidden' }}>
@@ -73,8 +87,8 @@ const ShowTypes = ({ navigate }) => {
         </motion.div>
 
         <div className="showtypes-list">
-          {showTypes.map((show, idx) => (
-            <ShowRow key={show.id} show={show} index={idx} navigate={navigate} />
+          {shows.map((show, idx) => (
+            <ShowRow key={show.slug || show.id} show={show} index={idx} navigate={navigate} />
           ))}
         </div>
 

@@ -38,7 +38,14 @@
 @media (max-width: 768px) {
   :root {
     --section-padding: 80px;
-    --container-padding: 24px;
+    --container-padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --section-padding: 60px;
+    --container-padding: 16px;
   }
 }
 
@@ -52,9 +59,24 @@ html, body {
   background-color: var(--bg-sand);
   color: var(--text-dark);
   font-family: var(--font-main);
+  overflow-x: hidden;
   overflow-x: clip;
-  width: 100vw;
+  width: 100%;
+  max-width: 100%;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.app, .home-screen {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+button, a, input, select, textarea {
+  touch-action: manipulation;
 }
 
 html.lenis {
@@ -97,9 +119,9 @@ body::before {
   border-radius: 50%;
   position: fixed;
   top: 0; left: 0;
-  transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 10002;
+  will-change: transform;
   transition: width 0.2s ease, height 0.2s ease, background 0.2s ease;
 }
 .cursor-ring {
@@ -109,9 +131,9 @@ body::before {
   border-radius: 50%;
   position: fixed;
   top: 0; left: 0;
-  transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 10001;
+  will-change: transform;
   transition: width 0.3s var(--ease-premium), height 0.3s var(--ease-premium), border-color 0.3s ease;
 }
 .cursor-dot.hovered {
@@ -1450,6 +1472,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 @media (max-width: 1024px) {
+  /* Nav */
+  .nav-links-list { display: none !important; }
+  .menu-btn { display: flex !important; }
   .about-grid { grid-template-columns: 1fr; gap: 60px; }
   .video-grid { grid-template-columns: 1fr; gap: 40px; }
   .instruments-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1486,6 +1511,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     flex-direction: column;
     align-items: center;
     gap: 12px;
+    width: 100%;
+  }
+  .hero-buttons .btn-dark,
+  .hero-buttons .btn-outline {
+    width: 100%;
+    max-width: 280px;
+    justify-content: center;
   }
   .hero-scroll-indicator { bottom: 20px; }
 
@@ -1569,7 +1601,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .usp-big-title { font-size: clamp(3rem, 16vw, 6rem); }
 }
 
-@media (min-width: 769px) {
+@media (min-width: 1025px) {
   .menu-btn { display: none !important; }
 }
 
@@ -1737,6 +1769,42 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   background: var(--gold);
   color: var(--text-dark);
   border-color: var(--gold);
+}
+
+.instrument-thumbs-strip {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  width: 100%;
+}
+
+.instrument-thumb-btn {
+  flex: 1;
+  aspect-ratio: 16/9;
+  border-radius: 8px;
+  overflow: hidden;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  outline-offset: 3px;
+  transition: opacity 0.35s ease, outline-color 0.35s ease;
+}
+
+@media (max-width: 640px) {
+  .instrument-thumbs-strip {
+    overflow-x: auto;
+    padding-bottom: 8px;
+    gap: 8px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .instrument-thumbs-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .instrument-thumb-btn {
+    flex: 0 0 72px;
+    min-width: 72px;
+  }
 }
 
 /* Fix WebKit Date Input Color on Mobile */

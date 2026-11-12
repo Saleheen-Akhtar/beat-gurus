@@ -89,7 +89,7 @@ const Hero = () => {
               height={8438}
               loading="eager"
               decoding="async"
-              fetchPriority="high"
+              fetchpriority="high"
             />
           </motion.div>
         </motion.div>
@@ -99,7 +99,7 @@ const Hero = () => {
           initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.6 }}
         >
-          <span className="text-[1.3em] font-brand-name" style={{ fontWeight: 'bold', verticalAlign: 'baseline', display: 'inline-block', transform: 'translateY(0.15em)', lineHeight: 1 }}>Beat Gurus</span> is a premier fusion percussion band based in&nbsp;Bangalore.<br />
+          <strong className="font-semibold text-[var(--text-dark)] tracking-wide">Beat Gurus</strong> is a premier fusion percussion band based in&nbsp;Bangalore.<br />
           Experience <em>Raw Acoustic Energy</em>, no electronic instruments, just pure, immersive rhythm and tribal beats spanning Djembe, Didgeridoo, and Indian Percussion.
         </motion.p>
 

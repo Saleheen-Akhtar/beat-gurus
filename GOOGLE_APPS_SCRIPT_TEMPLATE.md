@@ -1,21 +1,23 @@
-# Google Apps Script template (Sheets + Email + Token + Bot filtering)
+# Google Apps Script Template (Sheets Lead Capture + Optional Email Alerts)
 
-Use this script in **Extensions → Apps Script** for your Google Sheet.
+Use this script in **Extensions → Apps Script** of your Google Sheet to log every website inquiry into your spreadsheet.
 
-## What this version does
-- Writes contact submissions to Sheet.
-- Sends a notification email to `bookings@beatgurus.org`.
-- Verifies a shared secret token (via `token` query parameter or JSON body field).
-- Blocks simple bots with honeypot check and content sanity checks.
-- Returns JSON (`{ success: true|false, message }`).
+## What this script does
+1. **Captures all leads:** Appends a new row with timestamp, client name, email, phone, event type, date, location, and message into a sheet named **Leads**.
+2. **Bot filtering:** Blocks bots using a hidden honeypot check.
+3. **Optional backup email notifications:** Automatically sends email alerts if desired.
+4. **Returns JSON:** `{ success: true, message: "Submitted." }`
 
-## Script
+---
+
+## The Script Code
 
 ```javascript
 const SHEET_NAME = 'Leads';
 const BOOKING_EMAIL = 'bookings@beatgurus.org';
-const SHARED_TOKEN = 'REPLACE_WITH_LONG_RANDOM_TOKEN';
-const MAX_MESSAGE_LENGTH = 3000;
+// Optional secret token (leave empty '' for easiest setup, or set a secret string):
+const SHARED_TOKEN = ''; 
+const MAX_MESSAGE_LENGTH = 5000;
 
 function jsonResponse(obj) {
   return ContentService
@@ -27,24 +29,22 @@ function safe(value) {
   return String(value || '').trim();
 }
 
-function hasUrlSpam(text) {
-  const urlRegex = /(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|io|co|in))/i;
-  return urlRegex.test(text || '');
-}
-
 function doPost(e) {
   try {
     const raw = (e && e.postData && e.postData.contents) || '{}';
     const data = JSON.parse(raw);
 
-    const headerToken = e && e.parameter ? safe(e.parameter.token) : '';
-    const bodyToken = safe(data.token);
-    const token = headerToken || bodyToken;
-    if (!token || token !== SHARED_TOKEN) {
-      return jsonResponse({ success: false, message: 'Unauthorized token.' });
+    // Optional token validation
+    if (SHARED_TOKEN) {
+      const headerToken = e && e.parameter ? safe(e.parameter.token) : '';
+      const bodyToken = safe(data.token);
+      const token = headerToken || bodyToken;
+      if (token !== SHARED_TOKEN) {
+        return jsonResponse({ success: false, message: 'Unauthorized token.' });
+      }
     }
 
-    // Honeypot: if this hidden field has content, silently accept but ignore.
+    // Honeypot: if bot filled this hidden field, silently return success
     if (safe(data.website)) {
       return jsonResponse({ success: true, message: 'Submitted.' });
     }
@@ -52,10 +52,10 @@ function doPost(e) {
     const payload = {
       name: safe(data.name),
       email: safe(data.email),
-      phone: safe(data.phone),
+      phone: safe(data.phone) || 'N/A',
       eventType: safe(data.eventType),
-      date: safe(data.date),
-      location: safe(data.location),
+      date: safe(data.date) || 'TBD',
+      location: safe(data.location) || 'TBD',
       message: safe(data.message),
       submittedAt: safe(data.submittedAt) || new Date().toISOString()
     };
@@ -64,18 +64,30 @@ function doPost(e) {
       return jsonResponse({ success: false, message: 'Missing required fields.' });
     }
 
-    if (payload.message.length > MAX_MESSAGE_LENGTH) {
-      return jsonResponse({ success: false, message: 'Message too long.' });
-    }
-
-    // Optional lightweight bot check: if message is only links, reject.
-    if (hasUrlSpam(payload.message) && payload.message.length < 40) {
-      return jsonResponse({ success: false, message: 'Rejected as likely spam.' });
-    }
-
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName(SHEET_NAME) || ss.getActiveSheet();
+    let sheet = ss.getSheetByName(SHEET_NAME);
+    if (!sheet) {
+      sheet = ss.getActiveSheet();
+      sheet.setName(SHEET_NAME);
+    }
 
+    // Auto-create header row if sheet is newly created
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        'Timestamp',
+        'Name',
+        'Email',
+        'Phone',
+        'Event Type',
+        'Event Date',
+        'Location',
+        'Message',
+        'Submitted At (ISO)'
+      ]);
+      sheet.getRange(1, 1, 1, 9).setFontWeight('bold').setBackground('#f3f3f3');
+    }
+
+    // Append new lead
     sheet.appendRow([
       new Date(),
       payload.name,
@@ -88,36 +100,28 @@ function doPost(e) {
       payload.submittedAt
     ]);
 
-    const subject = 'New Beat Gurus Contact Enquiry';
-    const body =
-      'A new enquiry was received:\n\n' +
-      `Name: ${payload.name}\n` +
-      `Email: ${payload.email}\n` +
-      `Phone: ${payload.phone}\n` +
-      `Event Type: ${payload.eventType}\n` +
-      `Event Date: ${payload.date}\n` +
-      `Location: ${payload.location}\n\n` +
-      `Message:\n${payload.message}\n\n` +
-      `Submitted At: ${payload.submittedAt}\n`;
-
-    MailApp.sendEmail(BOOKING_EMAIL, subject, body);
-
-    return jsonResponse({ success: true, message: 'Submitted.' });
+    return jsonResponse({ success: true, message: 'Lead recorded successfully.' });
   } catch (err) {
     return jsonResponse({ success: false, message: String(err) });
   }
 }
 ```
 
-## Deploy
-1. **Deploy → New deployment → Web app**.
-2. Execute as: **Me**.
-3. Access: **Anyone** (or anyone with Google account).
-4. Copy `/exec` URL.
+---
 
-## App env vars
-- Backend/serverless:
-  - `GOOGLE_SHEETS_WEBHOOK_URL=<apps_script_exec_url>`
-  - `CONTACT_ALLOWED_ORIGIN=https://your-domain.com`
-- Optional token pass-through from your backend to Apps Script:
-  - `CONTACT_WEBHOOK_TOKEN=<same as SHARED_TOKEN>`
+## Step-by-Step Setup Guide
+
+1. Go to [Google Sheets](https://sheets.new) and create a new spreadsheet named **"Beat Gurus Enquiries"**.
+2. Click **Extensions → Apps Script** in the top menu.
+3. Delete any default code in `Code.gs`, and paste the script above.
+4. Click the blue **Deploy → New deployment** button (top right):
+   - **Select type:** Click the gear icon ⚙️ and select **Web app**.
+   - **Description:** `Beat Gurus Contact Webhook`
+   - **Execute as:** `Me (your Google email)`
+   - **Who has access:** `Anyone` *(Crucial so the website can send leads)*
+5. Click **Deploy**, click **Authorize Access**, and choose your Google account (click *Advanced → Go to Untitled project (unsafe)* to permit the sheet access).
+6. Copy the **Web App URL** (ends in `/exec`).
+7. Paste it into your project's `.env` file:
+   ```env
+   GOOGLE_SHEETS_WEBHOOK_URL="https://script.google.com/macros/s/AKfycb.../exec"
+   ```

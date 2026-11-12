@@ -1,7 +1,8 @@
-import React, { useMemo, useState, useLayoutEffect, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { FaArrowRight, FaChevronDown } from 'react-icons/fa';
 import { showTypes } from '../data/showData';
+import { getShows } from '../sanity/api';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import SplitType from 'split-type';
@@ -16,7 +17,21 @@ const sectionInView = {
 };
 
 const ShowDetailPage = ({ slug }) => {
-  const show = useMemo(() => showTypes.find((item) => item.slug === slug), [slug]);
+  const [allShows, setAllShows] = useState(showTypes);
+
+  useEffect(() => {
+    let isMounted = true;
+    getShows().then((res) => {
+      if (isMounted && Array.isArray(res) && res.length > 0) {
+        setAllShows(res);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const show = useMemo(() => allShows.find((item) => item.slug === slug), [allShows, slug]);
   const [openFaq, setOpenFaq] = useState(0);
   const containerRef = useRef(null);
   const prefersReducedMotion = useReducedMotion();

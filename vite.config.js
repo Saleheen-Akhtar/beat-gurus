@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import contactHandler from './api/contact.js'
 
 const MAX_DEV_CONTACT_BODY_BYTES = 64 * 1024
 
@@ -57,37 +58,19 @@ function contactDevApiPlugin() {
       return
     }
 
-    const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL
-    if (!webhookUrl) {
-      res.statusCode = 500
-      res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify({
-        success: false,
-        message: 'Set GOOGLE_SHEETS_WEBHOOK_URL to enable local /api/contact testing.'
-      }))
-      return
-    }
-
     try {
       const payload = await readJsonBody(req)
-      const token = process.env.CONTACT_WEBHOOK_TOKEN
-      const forwardedPayload = token ? { ...payload, token } : payload
-      const upstream = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(forwardedPayload),
-      })
-
-      if (!upstream.ok) {
-        res.statusCode = 502
-        res.setHeader('Content-Type', 'application/json')
-        res.end(JSON.stringify({ success: false, message: `Webhook upstream error: ${upstream.status}` }))
-        return
+      req.body = payload
+      res.status = (code) => {
+        res.statusCode = code
+        return res
       }
-
-      res.statusCode = 200
-      res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify({ success: true, message: "Inquiry submitted! We'll get back to you soon." }))
+      res.json = (data) => {
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify(data))
+        return res
+      }
+      return await contactHandler(req, res)
     } catch (error) {
       if (error instanceof PayloadTooLargeError) {
         res.statusCode = 413
@@ -95,15 +78,9 @@ function contactDevApiPlugin() {
         res.end(JSON.stringify({ success: false, message: 'Request body too large.' }))
         return
       }
-      if (error instanceof SyntaxError) {
-        res.statusCode = 400
-        res.setHeader('Content-Type', 'application/json')
-        res.end(JSON.stringify({ success: false, message: 'Invalid JSON in request body.' }))
-      } else {
-        res.statusCode = 502
-        res.setHeader('Content-Type', 'application/json')
-        res.end(JSON.stringify({ success: false, message: 'Local contact proxy failed.' }))
-      }
+      res.statusCode = 500
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify({ success: false, message: error.message || 'Local contact proxy failed.' }))
     }
   }
 
@@ -124,6 +101,17 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-sanity': ['@sanity/client', '@sanity/image-url'],
+          'vendor-motion': ['framer-motion'],
+          'vendor-animation': ['gsap', 'lenis'],
+        },
+      },
     },
   },
 })

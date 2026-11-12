@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getInstruments } from '../sanity/api';
 
 const instruments = [
   {
@@ -66,8 +67,27 @@ const infoVariants = {
 };
 
 export default function Instruments() {
+  const [list, setList] = useState(instruments);
   const [active, setActive] = useState(0);
   const [dir, setDir] = useState(1);
+
+  useEffect(() => {
+    let isMounted = true;
+    getInstruments(instruments).then((res) => {
+      if (isMounted && Array.isArray(res) && res.length > 0) {
+        setList(res.map((item, i) => ({
+          title: item.title,
+          subtitle: item.subtitle || item.desc || '',
+          category: item.role || item.category || 'Percussion',
+          index: `/${String(i + 1).padStart(2, '0')}`,
+          image: item.image,
+        })));
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const go = (n) => {
     if (n === active) return;
@@ -75,10 +95,10 @@ export default function Instruments() {
     setActive(n);
   };
 
-  const prev = () => go((active - 1 + instruments.length) % instruments.length);
-  const next = () => go((active + 1) % instruments.length);
+  const prev = () => go((active - 1 + list.length) % list.length);
+  const next = () => go((active + 1) % list.length);
 
-  const inst = instruments[active];
+  const inst = list[active] || list[0] || instruments[0];
 
   return (
     <section id="instruments" className="instruments-section">
@@ -185,7 +205,7 @@ export default function Instruments() {
               <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
                 {/* Dots container */}
                 <div style={{ display: 'flex', gap: '7px', alignItems: 'center' }}>
-                  {instruments.map((_, i) => (
+                  {list.map((_, i) => (
                     <button
                       key={i}
                       onClick={() => go(i)}
@@ -203,29 +223,31 @@ export default function Instruments() {
                   ))}
                 </div>
 
-            {/* Nav arrows */}
-            <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto' }}>
-              {[{ label: '←', fn: prev }, { label: '→', fn: next }].map(({ label, fn }) => (
-                <button
-                  key={label}
-                  onClick={fn}
-                  aria-label={label === '←' ? "Previous slide" : "Next slide"}
-                  className="instrument-nav-btn"
-
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+              {/* Nav arrows */}
+              <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto', alignItems: 'center' }}>
+                <span style={{
+                  fontFamily: 'var(--font-main)',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  color: 'var(--gold)',
+                  letterSpacing: '1px',
+                  marginRight: '6px',
+                }}>
+                  {String(active + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}
+                </span>
+                {[{ label: '←', fn: prev }, { label: '→', fn: next }].map(({ label, fn }) => (
+                  <button
+                    key={label}
+                    onClick={fn}
+                    aria-label={label === '←' ? "Previous slide" : "Next slide"}
+                    className="instrument-nav-btn"
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-              <span style={{
-                fontFamily: 'var(--font-main)', fontSize: '0.75rem',
-                color: 'rgba(245, 241, 236, 0.28)', letterSpacing: '2.5px',
-              }}>
-                
-              </span>
             </div>
-
+            </div>
           </div>
         </motion.div>
 
@@ -235,25 +257,17 @@ export default function Instruments() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.25 }}
-          style={{ display: 'flex', gap: '10px', marginTop: '12px' }}
+          className="instrument-thumbs-strip"
         >
-          {instruments.map((item, i) => (
+          {list.map((item, i) => (
             <motion.button
               key={i}
               onClick={() => go(i)}
               whileHover={{ y: -4, transition: { duration: 0.22 } }}
+              className="instrument-thumb-btn"
               style={{
-                flex: 1,
-                aspectRatio: '16/9',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                border: 'none',
-                padding: 0,
-                cursor: 'pointer',
                 outline: i === active ? '2.5px solid var(--gold)' : '2.5px solid transparent',
-                outlineOffset: '3px',
                 opacity: i === active ? 1 : 0.38,
-                transition: 'opacity 0.35s ease, outline-color 0.35s ease',
               }}
             >
               <img

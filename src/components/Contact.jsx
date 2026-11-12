@@ -181,7 +181,8 @@ const Contact = ({ navigate }) => {
       background: 'var(--text-dark)', /* Continuing the dark theme from FAQ */
       color: 'var(--bg-sand)',
       borderTop: 'none',
-      marginTop: '0'
+      marginTop: '0',
+      overflow: 'hidden'
     }}>
       <div className="container" style={{ maxWidth: '1400px' }}>
 
@@ -236,12 +237,24 @@ const Contact = ({ navigate }) => {
 
               <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
                 <div style={{ flex: '1 1 200px' }}>
-                  <input type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Your Name" required className="contact-input" />
+                  <input
+                    type="text"
+                    name="name"
+                    id="contact-name"
+                    autoComplete="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    placeholder="Your Name"
+                    required
+                    className="contact-input"
+                  />
                 </div>
                 <div style={{ flex: '1 1 200px' }}>
                   <input
                     type="email"
                     name="email"
+                    id="contact-email"
+                    autoComplete="email"
                     value={formData.email}
                     onChange={handleChange}
                     onBlur={(e) => {
@@ -262,11 +275,21 @@ const Contact = ({ navigate }) => {
 
               <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
                 <div style={{ flex: '1 1 200px' }}>
-                  <input type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="Phone Number" className="contact-input" />
+                  <input
+                    type="tel"
+                    name="phone"
+                    id="contact-phone"
+                    autoComplete="tel"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="Phone Number"
+                    className="contact-input"
+                  />
                 </div>
                 <div style={{ flex: '1 1 200px' }}>
                   <select
                     name="eventType"
+                    id="contact-eventType"
                     value={formData.eventType}
                     onChange={handleChange}
                     required
@@ -279,13 +302,11 @@ const Contact = ({ navigate }) => {
                     }}
                   >
                     <option value="" disabled>Select Event Type</option>
-                    {showTitles.map((title) => (
-                      <option key={title} value={title}>{title}</option>
+                    {Array.from(validEventTitlesSet).map((title) => (
+                      <option key={title} value={title} style={{ backgroundColor: '#1A1A1A', color: 'var(--bg-sand)' }}>
+                        {title}
+                      </option>
                     ))}
-                    {services.map((s) => (
-                      <option key={s.title} value={s.title}>{s.title}</option>
-                    ))}
-                    <option value="Other">Other</option>
                   </select>
                 </div>
               </div>

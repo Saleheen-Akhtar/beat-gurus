@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -8,13 +8,13 @@ import Navbar from './components/Navbar';
 import GlobalBackground from './components/GlobalBackground';
 import Preloader from './components/Preloader';
 import HomePage from './pages/HomePage';
-import ShowDetailPage from './pages/ShowDetailPage';
-import QrCodePage from './pages/QrCodePage';
 import { showTypeMap } from './data/showData';
 
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import TermsOfUse from './pages/TermsOfUse';
-import Disclaimer from './pages/Disclaimer';
+const ShowDetailPage = lazy(() => import('./pages/ShowDetailPage'));
+const QrCodePage = lazy(() => import('./pages/QrCodePage'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const TermsOfUse = lazy(() => import('./pages/TermsOfUse'));
+const Disclaimer = lazy(() => import('./pages/Disclaimer'));
 
 
 const getRouteInfo = (pathname) => {
@@ -75,11 +75,13 @@ function App() {
       smooth: true,
       smoothTouch: false,
     });
-    const handleLenisScroll = ScrollTrigger.update;
-    lenis.on('scroll', handleLenisScroll);
-    let lenisRafId;
-    function lenisRaf(time) { lenis.raf(time); lenisRafId = requestAnimationFrame(lenisRaf); }
-    lenisRafId = requestAnimationFrame(lenisRaf);
+
+    lenis.on('scroll', ScrollTrigger.update);
+    const updateLenis = (time) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(updateLenis);
+    gsap.ticker.lagSmoothing(0);
     window.requestAnimationFrame(() => ScrollTrigger.refresh());
 
     const hasAnyFinePointer = window.matchMedia('(any-pointer: fine)').matches;
@@ -104,15 +106,13 @@ function App() {
 
     const tick = () => {
       if (!cursorEnabled.current || !activelyRendering.current) return;
-      ring.current.x = lerp(ring.current.x, mouse.current.x, reduceMotion ? 1 : 0.1);
-      ring.current.y = lerp(ring.current.y, mouse.current.y, reduceMotion ? 1 : 0.1);
+      ring.current.x = lerp(ring.current.x, mouse.current.x, reduceMotion ? 1 : 0.15);
+      ring.current.y = lerp(ring.current.y, mouse.current.y, reduceMotion ? 1 : 0.15);
       if (dotRef.current) {
-        dotRef.current.style.left = `${mouse.current.x}px`;
-        dotRef.current.style.top = `${mouse.current.y}px`;
+        dotRef.current.style.transform = `translate3d(${mouse.current.x}px, ${mouse.current.y}px, 0) translate(-50%, -50%)`;
       }
       if (ringRef.current) {
-        ringRef.current.style.left = `${ring.current.x}px`;
-        ringRef.current.style.top = `${ring.current.y}px`;
+        ringRef.current.style.transform = `translate3d(${ring.current.x}px, ${ring.current.y}px, 0) translate(-50%, -50%)`;
       }
       rafId.current = requestAnimationFrame(tick);
     };
@@ -173,9 +173,9 @@ function App() {
     document.addEventListener('mouseout', onOut);
 
     return () => {
-      lenis.off('scroll', handleLenisScroll);
+      lenis.off('scroll', ScrollTrigger.update);
+      gsap.ticker.remove(updateLenis);
       lenis.destroy();
-      cancelAnimationFrame(lenisRafId);
       document.body.classList.remove('custom-cursor-enabled');
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerout', onPointerOut);
@@ -205,14 +205,15 @@ function App() {
       <GlobalBackground />
       {routeInfo.page !== 'qr-code' && <Navbar isHomeRoute={routeInfo.page === 'home'} />}
 
-      {routeInfo.page === 'qr-code' && <QrCodePage />}
-      {routeInfo.page === 'home' && <HomePage navigate={navigate} />}
-      {routeInfo.page === 'show' && showExists && <ShowDetailPage slug={routeInfo.slug} />}
-
-      {routeInfo.page === 'show' && !showExists && <ShowDetailPage slug="" />}
-      {routeInfo.page === 'privacy-policy' && <PrivacyPolicy />}
-      {routeInfo.page === 'terms-of-use' && <TermsOfUse />}
-      {routeInfo.page === 'disclaimer' && <Disclaimer />}
+      <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg-sand)' }} />}>
+        {routeInfo.page === 'qr-code' && <QrCodePage />}
+        {routeInfo.page === 'home' && <HomePage navigate={navigate} />}
+        {routeInfo.page === 'show' && showExists && <ShowDetailPage slug={routeInfo.slug} />}
+        {routeInfo.page === 'show' && !showExists && <ShowDetailPage slug="" />}
+        {routeInfo.page === 'privacy-policy' && <PrivacyPolicy />}
+        {routeInfo.page === 'terms-of-use' && <TermsOfUse />}
+        {routeInfo.page === 'disclaimer' && <Disclaimer />}
+      </Suspense>
 
     </div>
   );
