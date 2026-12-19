@@ -3,7 +3,7 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence } from 'framer-motion';
-import { SpeedInsights } from '@vercel/speed-insights/react';
+import { Analytics } from '@vercel/analytics/react';
 
 import Navbar from './components/Navbar';
 import GlobalBackground from './components/GlobalBackground';
@@ -216,7 +216,7 @@ function App() {
         {routeInfo.page === 'disclaimer' && <Disclaimer />}
       </Suspense>
 
-      <SpeedInsights />
+      <Analytics />
     </div>
   );
 }
